@@ -1,33 +1,49 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { CheckCircle2, Download, Send, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  FileText,
+  LoaderCircle,
+  Send,
+  X,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { invoices, roster } from "@/lib/portal-fixtures";
 import { formatNaira } from "@/lib/format";
 import { usePortalStore } from "@/store/portal-store";
 
-import { Avatar, PaymentHistory, StatusPill } from "./PortalUi";
+import { Avatar, cn, PaymentHistory, StatusPill } from "./PortalUi";
 import styles from "./portal.module.css";
+
+type PdfDownload = "invoice" | "statement";
+
+type DrawerNotice = {
+  recordKey: string;
+  message: string;
+  tone: "success" | "error";
+};
 
 export function StudentDrawer({ source }: { source: "invoice" | "student" }) {
   const invoiceId = usePortalStore((state) => state.selectedInvoiceId);
   const studentId = usePortalStore((state) => state.selectedStudentId);
   const close = usePortalStore((state) => state.closeDrawers);
-  const [notice, setNotice] = useState<{
-    recordKey: string;
-    message: string;
-  } | null>(null);
+  const [notice, setNotice] = useState<DrawerNotice | null>(null);
+  const [pdfDownload, setPdfDownload] = useState<PdfDownload | null>(null);
 
   const record = useMemo(() => {
     if (source === "invoice") {
       const invoice = invoices.find((item) => item.id === invoiceId);
       if (!invoice) return null;
+      const student = roster.find((item) => item.id === invoice.studentId);
       return {
         name: invoice.studentName,
         className: invoice.className,
         guardian: invoice.guardian,
+        phone: student?.phone,
         initials: invoice.initials,
         avatarColor: invoice.avatarColor,
         status: invoice.status,
@@ -38,40 +54,69 @@ export function StudentDrawer({ source }: { source: "invoice" | "student" }) {
 
     const student = roster.find((item) => item.id === studentId);
     if (!student) return null;
+    const invoice = student.invoiceId
+      ? (invoices.find((item) => item.id === student.invoiceId) ?? null)
+      : null;
     return {
       name: student.name,
       className: student.className,
       guardian: student.guardian,
+      phone: student.phone,
       initials: student.initials,
       avatarColor: student.avatarColor,
       status: student.status,
       history: student.history,
-      invoice: null,
+      invoice,
     };
   }, [invoiceId, source, studentId]);
 
-  const recordKey = invoiceId ?? studentId ?? "";
+  const recordKey =
+    source === "invoice" ? (invoiceId ?? "") : (studentId ?? "");
+  const pdfBusy = pdfDownload !== null;
 
-  const downloadStatement = () => {
-    if (!record) return;
-    const lines = [
-      "FLEX SCHOOL · GREENFIELD MODEL COLLEGE",
-      `${record.name} · ${record.className}`,
-      "Second Term · 2025/26",
-      "",
-      ...record.history.map(
-        (event) =>
-          `${event.date}  ${event.title}  ${event.detail}${event.amount === null ? "" : `  ${formatNaira(event.amount)}`}`,
-      ),
-    ];
-    const blob = new Blob([lines.join("\n")], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${record.name.toLowerCase().replace(/\s+/g, "-")}-statement.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
-    setNotice({ recordKey, message: "Statement prepared for download." });
+  const downloadPdf = async (kind: PdfDownload) => {
+    if (!record || pdfBusy || (kind === "invoice" && !record.invoice)) return;
+
+    setPdfDownload(kind);
+    setNotice(null);
+
+    try {
+      const { downloadInvoicePdf, downloadStatementPdf } = await import(
+        "@/lib/pdf-documents"
+      );
+
+      if (kind === "invoice" && record.invoice) {
+        await downloadInvoicePdf(record.invoice);
+      } else {
+        await downloadStatementPdf({
+          name: record.name,
+          className: record.className,
+          guardian: record.guardian,
+          phone: record.phone,
+          status: record.status,
+          history: record.history,
+          invoice: record.invoice,
+        });
+      }
+
+      setNotice({
+        recordKey,
+        tone: "success",
+        message:
+          kind === "invoice"
+            ? "Invoice PDF downloaded."
+            : "Payment statement PDF downloaded.",
+      });
+    } catch (error) {
+      console.error(`Unable to generate the ${kind} PDF.`, error);
+      setNotice({
+        recordKey,
+        tone: "error",
+        message: "We couldn't prepare that PDF. Please try again.",
+      });
+    } finally {
+      setPdfDownload(null);
+    }
   };
 
   return (
@@ -151,21 +196,83 @@ export function StudentDrawer({ source }: { source: "invoice" | "student" }) {
 
                 <PaymentHistory events={record.history} />
 
-                <div className={styles.drawerActions}>
+                <div
+                  className={styles.drawerActions}
+                  aria-label="Document and reminder actions"
+                >
+                  {record.invoice ? (
+                    <button
+                      type="button"
+                      className={cn(
+                        styles.secondaryButton,
+                        styles.pdfActionButton,
+                        styles.invoicePdfButton,
+                      )}
+                      onClick={() => void downloadPdf("invoice")}
+                      disabled={pdfBusy}
+                      aria-busy={pdfDownload === "invoice"}
+                    >
+                      {pdfDownload === "invoice" ? (
+                        <LoaderCircle
+                          className={styles.buttonSpinner}
+                          size={17}
+                        />
+                      ) : (
+                        <FileText size={17} />
+                      )}
+                      <span className={styles.pdfActionCopy}>
+                        <span className={styles.pdfActionTitle}>
+                          {pdfDownload === "invoice"
+                            ? "Preparing invoice…"
+                            : "Invoice PDF"}
+                        </span>
+                        <span className={styles.pdfActionMeta}>
+                          Fee bill &amp; account
+                        </span>
+                      </span>
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    className={styles.secondaryButton}
-                    onClick={downloadStatement}
+                    className={cn(
+                      styles.secondaryButton,
+                      styles.pdfActionButton,
+                      !record.invoice && styles.drawerActionWide,
+                    )}
+                    onClick={() => void downloadPdf("statement")}
+                    disabled={pdfBusy}
+                    aria-busy={pdfDownload === "statement"}
                   >
-                    <Download size={15} />
-                    Download statement
+                    {pdfDownload === "statement" ? (
+                      <LoaderCircle
+                        className={styles.buttonSpinner}
+                        size={17}
+                      />
+                    ) : (
+                      <Download size={17} />
+                    )}
+                    <span className={styles.pdfActionCopy}>
+                      <span className={styles.pdfActionTitle}>
+                        {pdfDownload === "statement"
+                          ? "Preparing statement…"
+                          : "Statement PDF"}
+                      </span>
+                      <span className={styles.pdfActionMeta}>
+                        Recorded payment activity
+                      </span>
+                    </span>
                   </button>
                   <button
                     type="button"
-                    className={styles.primaryButton}
+                    className={cn(
+                      styles.primaryButton,
+                      styles.drawerReminderButton,
+                    )}
+                    disabled={pdfBusy}
                     onClick={() =>
                       setNotice({
                         recordKey,
+                        tone: "success",
                         message: `Reminder queued for ${record.guardian} via SMS and WhatsApp.`,
                       })
                     }
@@ -176,8 +283,18 @@ export function StudentDrawer({ source }: { source: "invoice" | "student" }) {
                 </div>
 
                 {notice?.recordKey === recordKey ? (
-                  <div className={styles.actionNotice} role="status">
-                    <CheckCircle2 size={16} />
+                  <div
+                    className={cn(
+                      styles.actionNotice,
+                      notice.tone === "error" && styles.actionNoticeError,
+                    )}
+                    role={notice.tone === "error" ? "alert" : "status"}
+                  >
+                    {notice.tone === "error" ? (
+                      <AlertCircle size={16} />
+                    ) : (
+                      <CheckCircle2 size={16} />
+                    )}
                     {notice.message}
                   </div>
                 ) : null}

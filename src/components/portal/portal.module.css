@@ -1124,13 +1124,83 @@
 }
 
 .drawerActions {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   margin-top: 14px;
 }
 
 .drawerActions > * {
-  flex: 1;
+  min-width: 0;
+}
+
+.pdfActionButton {
+  min-height: 54px;
+  justify-content: flex-start;
+  padding: 8px 12px;
+  border-radius: 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+.invoicePdfButton {
+  border-color: rgba(43, 92, 246, 0.2);
+  background: var(--fs-blue-pale);
+  color: var(--fs-blue-deep);
+}
+
+.invoicePdfButton:hover {
+  border-color: rgba(43, 92, 246, 0.4);
+  background: #e6ecff;
+}
+
+.pdfActionCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.pdfActionTitle {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+
+.pdfActionMeta {
+  overflow: hidden;
+  color: var(--fs-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invoicePdfButton .pdfActionMeta {
+  color: #5d71aa;
+}
+
+.drawerActionWide,
+.drawerReminderButton {
+  grid-column: 1 / -1;
+}
+
+.drawerReminderButton {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.pdfActionButton:disabled,
+.drawerReminderButton:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}
+
+.buttonSpinner {
+  flex: 0 0 auto;
+  animation: spin 0.8s linear infinite;
 }
 
 .actionNotice {
@@ -1144,6 +1214,11 @@
   color: var(--fs-success-dark);
   font-size: 12px;
   font-weight: 700;
+}
+
+.actionNoticeError {
+  background: var(--fs-danger-pale);
+  color: var(--fs-danger-dark);
 }
 
 /* Fees */
@@ -2644,7 +2719,14 @@
     font-size: 16px;
   }
 
-  .drawerActions,
+  .drawerActions {
+    grid-template-columns: 1fr;
+  }
+
+  .drawerActions > * {
+    grid-column: 1;
+  }
+
   .successActions {
     flex-direction: column;
   }
