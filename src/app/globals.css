@@ -1,26 +1,144 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi-500.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi-900.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --fs-blue: #2b5cf6;
+  --fs-blue-deep: #1e43c4;
+  --fs-ink: #0b1533;
+  --fs-body: #1b2444;
+  --fs-secondary: #5a6785;
+  --fs-muted: #66718d;
+  --fs-faint: #9aa3be;
+  --fs-canvas: #f5f7ff;
+  --fs-blue-pale: #eef2fe;
+  --fs-page: #eef1fb;
+  --fs-track: #e4e8f5;
+  --fs-success: #22b573;
+  --fs-success-dark: #116b41;
+  --fs-success-pale: #e7f6ee;
+  --fs-success-light: #5ee3a4;
+  --fs-warning: #de9a33;
+  --fs-warning-dark: #9a6612;
+  --fs-warning-pale: #faedd5;
+  --fs-danger: #c1553c;
+  --fs-danger-dark: #a23b23;
+  --fs-danger-pale: #f6e4dd;
+  --fs-peach: #ffad8f;
+  --fs-radius-card: 18px;
+  --fs-shadow-card: 0 10px 22px -20px rgba(11, 21, 51, 0.3);
+  --fs-shadow-button: 0 12px 24px -10px rgba(43, 92, 246, 0.6);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--fs-canvas);
+  --color-foreground: var(--fs-body);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--fs-canvas);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-width: 320px;
+  margin: 0;
+  background: var(--fs-canvas);
+  color: var(--fs-body);
+  font-family: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(43, 92, 246, 0.22);
+}
+
+:focus-visible {
+  outline: 3px solid rgba(43, 92, 246, 0.4);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

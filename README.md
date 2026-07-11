@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Flex School — frontend demo
 
-## Getting Started
+High-fidelity frontend implementation of the frozen Flex School V1 handoff.
+It contains the public marketing landing page and the Greenfield Model College
+school portal in one statically exportable Next.js application.
 
-First, run the development server:
+## Scope
+
+- Public landing page at `/`
+- School portal dashboard at `/portal`
+- Invoices, fees setup, reconciliation, students, and settlements routes
+- Responsive desktop, tablet, and mobile layouts
+- Realistic typed demo fixtures and device-local editable state
+- No API, database, server actions, payment processing, lending decisioning, or
+  production authentication
+- Parent mobile app is intentionally outside this repository
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quality checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run typecheck
+npm run lint
+npm run test:run
+npx playwright install chromium # first time only
+npm run test:e2e
+npm run build
+```
 
-## Learn More
+`npm run build` creates the portable static site in `out/`.
 
-To learn more about Next.js, take a look at the following resources:
+## Frontend architecture
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Next.js App Router, React, and strict TypeScript
+- Tailwind CSS plus scoped CSS modules and shared CSS design tokens
+- Radix UI primitives for accessible overlays and controls
+- Zustand for portal demo state; editable preferences persist in localStorage
+- React Hook Form and Zod for structured wizard/form state
+- Vitest, Testing Library, Playwright, and axe for verification
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All monetary values are stored as numbers and rendered through the shared
+Naira formatter. Satoshi font files are bundled locally to avoid a runtime font
+dependency.
