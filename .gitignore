@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -11,16 +11,19 @@
 !.yarn/versions
 
 # testing
-/coverage
-/playwright-report/
-/test-results/
+coverage/
+playwright-report/
+test-results/
+.pytest_cache/
+.coverage
+htmlcov/
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
-/build
+build/
 
 # misc
 .DS_Store
@@ -32,8 +35,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files
 .env*
+!.env.example
+!**/.env.example
 
 # vercel
 .vercel
@@ -41,3 +46,21 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.mypy_cache/
+*.sqlite3
+backend/private/
+
+# Generated API clients and reports
+contracts/generated/
+artifacts/
+
+# Local Finder conflict copies from the retired mock/static implementation
+/README 2.md
+/admin/README 2.md
+/admin/playwright.config 2.ts

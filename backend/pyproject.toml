@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flexschools-backend"
+version = "1.0.0"
+description = "Production Django API for FlexSchools"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "celery==5.6.0",
+  "Django==5.2.16",
+  "django-cors-headers==4.7.0",
+  "django-filter==25.1",
+  "django-storages[s3]==1.14.6",
+  "djangorestframework==3.17.0",
+  "drf-spectacular==0.29.0",
+  "gunicorn==23.0.0",
+  "psycopg[binary,pool]==3.2.10",
+  "prometheus-client==0.23.1",
+  "PyJWT[crypto]==2.13.0",
+  "redis==6.4.0",
+  "structlog==25.4.0",
+  "weasyprint==69.0",
+  "whitenoise==6.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "django-stubs==5.2.9",
+  "djangorestframework-stubs==3.16.4",
+  "mypy==1.16.1",
+  "pytest==9.1.1",
+  "pytest-cov==6.2.1",
+  "pytest-django==4.11.1",
+  "ruff==0.12.4",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["flexschools", "apps"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "flexschools.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["tests", "apps"]
+addopts = "--strict-config --strict-markers --disable-warnings"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["*/migrations/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "DJ"]
+ignore = ["B008", "DJ001"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S101", "S105", "S106"]
+"**/tests/*.py" = ["S101", "S105", "S106"]
+# Deployment tests execute only repository-owned scripts and fixed system
+# utilities with argument vectors; subprocess use is the behaviour under test.
+"deploy/tests/*.py" = ["S101", "S603", "S607"]
+"flexschools/settings/test.py" = ["S105"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict = true
+exclude = ["/migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "flexschools.settings.test"
+
+[[tool.mypy.overrides]]
+module = [
+  "celery.*",
+  "corsheaders.*",
+  "drf_spectacular.*",
+  "jwt.*",
+  "redis.*",
+  "storages.*",
+  "weasyprint.*",
+]
+ignore_missing_imports = true

@@ -1,0 +1,206 @@
+name: ${FLEXSCHOOLS_STACK_NAME:?Set FLEXSCHOOLS_STACK_NAME to flexschools-blue or flexschools-green}
+
+x-runtime: &runtime
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "5"
+  stop_grace_period: 45s
+
+x-backend-runtime: &backend-runtime
+  <<: *runtime
+  image: ${FLEXSCHOOLS_API_IMAGE:?Set an immutable API image reference}
+  environment:
+    DJANGO_SETTINGS_MODULE: flexschools.settings.production
+    FLEXSCHOOLS_RELEASE_SHA: ${FLEXSCHOOLS_RELEASE_SHA:?Set the Git release SHA}
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=256m
+
+services:
+  api:
+    <<: *backend-runtime
+    env_file:
+      - ${FLEXSCHOOLS_BACKEND_ENV:?Set the absolute shared backend environment file}
+      - ${FLEXSCHOOLS_API_ENV:?Set the absolute API database environment file}
+    command:
+      - gunicorn
+      - --config
+      - python:flexschools.gunicorn
+      - flexschools.wsgi:application
+    ports:
+      - 127.0.0.1:${FLEXSCHOOLS_API_PORT:?Set the API loopback port}:8000
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          request=urllib.request.Request(
+            "http://127.0.0.1:8000/api/v1/health/ready",
+            headers={"Host":"api.flexschools.ng","X-Forwarded-Proto":"https"}
+          );
+          urllib.request.urlopen(request, timeout=5).read()
+      interval: 15s
+      timeout: 7s
+      retries: 8
+      start_period: 45s
+    mem_limit: 1536m
+    cpus: 1.25
+
+  worker:
+    <<: *backend-runtime
+    env_file:
+      - ${FLEXSCHOOLS_BACKEND_ENV:?Set the absolute shared backend environment file}
+      - ${FLEXSCHOOLS_WORKER_ENV:?Set the absolute worker database environment file}
+    command:
+      - celery
+      - -A
+      - flexschools
+      - worker
+      - --loglevel=INFO
+      - --queues=default,operations,webhooks,communications,imports,billing,exports,payments,receipts
+      - --concurrency=2
+      - --prefetch-multiplier=1
+      - --max-tasks-per-child=500
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A flexschools inspect ping --destination "celery@$$HOSTNAME" --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    mem_limit: 2048m
+    cpus: 1.25
+
+  beat:
+    <<: *backend-runtime
+    env_file:
+      - ${FLEXSCHOOLS_BACKEND_ENV:?Set the absolute shared backend environment file}
+      - ${FLEXSCHOOLS_WORKER_ENV:?Set the absolute worker database environment file}
+    command:
+      - celery
+      - -A
+      - flexschools
+      - beat
+      - --loglevel=INFO
+      - --schedule
+      - /tmp/celerybeat-schedule
+      - --pidfile
+      - /tmp/celerybeat.pid
+      - --scheduler
+      - apps.jobs.beat:HeartbeatPersistentScheduler
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -m
+        - apps.jobs.beat
+        - --check
+        - --max-age-seconds
+        - "90"
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 45s
+    mem_limit: 512m
+    cpus: 0.25
+
+  portal:
+    <<: *runtime
+    image: ${FLEXSCHOOLS_PORTAL_IMAGE:?Set an immutable portal image reference}
+    env_file:
+      - ${FLEXSCHOOLS_PORTAL_ENV:?Set the absolute portal environment file}
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      FLEXSCHOOLS_RELEASE_SHA: ${FLEXSCHOOLS_RELEASE_SHA:?Set the Git release SHA}
+      DEPLOYMENT_VERSION: ${FLEXSCHOOLS_RELEASE_SHA:?Set the Git release SHA}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    ports:
+      - 127.0.0.1:${FLEXSCHOOLS_PORTAL_PORT:?Set the portal loopback port}:3000
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch("http://127.0.0.1:3000/").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 7s
+      retries: 8
+      start_period: 45s
+    mem_limit: 1024m
+    cpus: 0.75
+
+  admin:
+    <<: *runtime
+    image: ${FLEXSCHOOLS_ADMIN_IMAGE:?Set an immutable admin image reference}
+    env_file:
+      - ${FLEXSCHOOLS_ADMIN_ENV:?Set the absolute admin environment file}
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      FLEXSCHOOLS_RELEASE_SHA: ${FLEXSCHOOLS_RELEASE_SHA:?Set the Git release SHA}
+      DEPLOYMENT_VERSION: ${FLEXSCHOOLS_RELEASE_SHA:?Set the Git release SHA}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    ports:
+      - 127.0.0.1:${FLEXSCHOOLS_ADMIN_PORT:?Set the admin loopback port}:3000
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch("http://127.0.0.1:3000/login").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 7s
+      retries: 8
+      start_period: 45s
+    mem_limit: 768m
+    cpus: 0.5
+
+  migrate:
+    <<: *backend-runtime
+    env_file:
+      - ${FLEXSCHOOLS_BACKEND_ENV:?Set the absolute shared backend environment file}
+      - ${FLEXSCHOOLS_MIGRATION_ENV:?Set the absolute schema-owner database environment file}
+    profiles:
+      - operations
+    restart: "no"
+    command:
+      - python
+      - manage.py
+      - migrate
+      - --noinput
+    mem_limit: 768m
+    cpus: 0.5
+
+  deploy-check:
+    <<: *backend-runtime
+    env_file:
+      - ${FLEXSCHOOLS_BACKEND_ENV:?Set the absolute shared backend environment file}
+      - ${FLEXSCHOOLS_API_ENV:?Set the absolute API database environment file}
+    profiles:
+      - operations
+    restart: "no"
+    command:
+      - python
+      - manage.py
+      - check
+      - --deploy
+      - --settings=flexschools.settings.production
+      - --fail-level=WARNING
+    mem_limit: 512m
+    cpus: 0.5

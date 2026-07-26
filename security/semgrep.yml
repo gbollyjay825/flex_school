@@ -1,0 +1,88 @@
+rules:
+  - id: python-dynamic-eval
+    message: Dynamic eval executes untrusted code.
+    severity: ERROR
+    languages: [python]
+    pattern: eval(...)
+
+  - id: python-dynamic-exec
+    message: Dynamic exec executes untrusted code.
+    severity: ERROR
+    languages: [python]
+    pattern: exec(...)
+
+  - id: python-shell-true
+    message: shell=True permits shell injection; pass an argument vector instead.
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.$METHOD(..., shell=True, ...)
+          - pattern: subprocess.$METHOD(..., shell = True, ...)
+
+  - id: python-unsafe-yaml-load
+    message: Use yaml.safe_load for untrusted YAML.
+    severity: ERROR
+    languages: [python]
+    pattern: yaml.load(...)
+
+  - id: python-os-command
+    message: Direct shell command execution is forbidden; use an argument-vector subprocess call.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+
+  - id: python-unsafe-deserialization
+    message: Pickle and marshal can execute attacker-controlled payloads.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+      - pattern: marshal.load(...)
+      - pattern: marshal.loads(...)
+
+  - id: python-disabled-tls-verification
+    message: Outbound provider calls must verify TLS certificates.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: requests.$METHOD(..., verify=False, ...)
+      - pattern: httpx.$METHOD(..., verify=False, ...)
+
+  - id: javascript-dynamic-eval
+    message: Dynamic eval executes untrusted code.
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern: eval(...)
+
+  - id: javascript-dynamic-function
+    message: Dynamic Function construction executes untrusted code.
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern: new Function(...)
+
+  - id: nextjs-unsafe-html
+    message: Avoid rendering raw HTML unless it is sanitized by an approved policy.
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern: dangerouslySetInnerHTML={...}
+
+  - id: javascript-child-process-exec
+    message: String-based child process execution permits command injection.
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: child_process.exec(...)
+      - pattern: require("child_process").exec(...)
+      - pattern: require("node:child_process").exec(...)
+
+  - id: external-link-missing-opener-protection
+    message: New-tab links must prevent opener access.
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: <$ELEMENT ... target="_blank" ... />
+      - pattern-not: <$ELEMENT ... target="_blank" ... rel="noopener noreferrer" ... />

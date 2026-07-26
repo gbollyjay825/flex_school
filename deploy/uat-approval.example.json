@@ -1,0 +1,70 @@
+{
+  "release_sha": "0000000000000000000000000000000000000000",
+  "approved_by": "",
+  "approved_at": "",
+  "staging_soak_started_at": "",
+  "staging_soak_ended_at": "",
+  "backup_reference": "",
+  "rollback_target": "",
+  "controlled_production_payment_authorized": false,
+  "security_review": {
+    "critical_findings": 0,
+    "high_findings": 0,
+    "review_reference": ""
+  },
+  "providers_verified": [],
+  "monitoring": {
+    "dashboard_url": "https://monitoring.example/flexschools-production",
+    "alert_policy_references": {
+      "api_readiness": "",
+      "http_5xx": "",
+      "api_latency": "",
+      "queue_lag": "",
+      "dead_letters": "",
+      "webhook_lag": "",
+      "reconciliation_drift": "",
+      "database_saturation": "",
+      "disk": "",
+      "certificates": "",
+      "backups": ""
+    },
+    "alert_firing_test_reference": "",
+    "alert_firing_tested_at": ""
+  },
+  "performance": {
+    "api_load": {
+      "concurrency": 100,
+      "read_p95_ms": 500,
+      "write_p95_ms": 1000,
+      "error_rate_percent": 0.99,
+      "evidence_reference": ""
+    },
+    "mobile_dashboard": {
+      "sample_count": 20,
+      "lcp_p75_ms": 2500,
+      "evidence_reference": ""
+    },
+    "invoice_batch": {
+      "invoice_count": 5000,
+      "duration_seconds": 600,
+      "duplicate_count": 0,
+      "evidence_reference": ""
+    }
+  },
+  "scenarios": {
+    "school_onboarding": false,
+    "csv_import": false,
+    "fee_publication": false,
+    "invoice_issue": false,
+    "payment_link": false,
+    "paystack_sandbox_payment": false,
+    "paystack_webhook_allocation": false,
+    "pdf": false,
+    "messaging": false,
+    "ocr": false,
+    "reconciliation": false,
+    "settlement": false,
+    "flexfees_handoff": false,
+    "restore_drill": false
+  }
+}
