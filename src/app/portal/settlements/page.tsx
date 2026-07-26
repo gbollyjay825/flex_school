@@ -1,95 +1,152 @@
-"use client";
+import Link from "next/link";
 
-import { cn, formatCompactNaira } from "@/components/portal/PortalUi";
+import { refreshPaymentReadinessAction } from "@/app/portal/_actions/payments";
+import {
+  EmptyState,
+  PageNotice,
+  PaginationLinks,
+  StatusPill,
+} from "@/components/portal/PortalUi";
 import styles from "@/components/portal/portal.module.css";
-import { nextSettlement, settlements } from "@/lib/portal-fixtures";
-import { formatNaira } from "@/lib/format";
+import { formatKobo } from "@/lib/format";
+import {
+  firstSearchValue,
+  portalReturnTo,
+  type PageSearchParams,
+} from "@/lib/search-params";
+import { hasPortalPermission } from "@/lib/portal-permissions";
+import {
+  getPaymentAccountReadiness,
+  getSettlement,
+  getSettlements,
+} from "@/lib/server/payments-domain";
+import { requirePortalContext } from "@/lib/server/portal-context";
 
-export default function SettlementsPage() {
+export default async function SettlementsPage({
+  searchParams,
+}: {
+  searchParams: PageSearchParams;
+}) {
+  const params = await searchParams;
+  const cursor = firstSearchValue(params, "cursor");
+  const status = firstSearchValue(params, "status");
+  const settlementId = firstSearchValue(params, "settlement_id");
+  const context = await requirePortalContext();
+  const canManagePayments = hasPortalPermission(
+    context,
+    "school.payments.manage",
+  );
+  const [readiness, settlements, selected] = await Promise.all([
+    getPaymentAccountReadiness(),
+    getSettlements({ cursor, status }),
+    settlementId ? getSettlement(settlementId) : Promise.resolve(null),
+  ]);
+  const mutationId = crypto.randomUUID();
+  const returnTo = portalReturnTo("/portal/settlements", params);
+
   return (
-    <>
-      <div className={styles.settlementTop}>
-        <section className={styles.settlementHero}>
-          <div className={styles.heroLabel}>NEXT SETTLEMENT</div>
-          <div className={styles.settlementAmount}>₦2.94M</div>
-          <div className={styles.settlementMeta}>
-            <div>
-              <div className={styles.metaLabel}>Arrives</div>
-              <div className={styles.metaValue}>{nextSettlement.date}</div>
-            </div>
-            <div>
-              <div className={styles.metaLabel}>Destination</div>
-              <div className={styles.metaValue}>Providus •••• 4471</div>
-            </div>
-            <div>
-              <div className={styles.metaLabel}>Status</div>
-              <div className={cn(styles.metaValue, styles.scheduled)}>
-                <span className={styles.liveDot} />
-                Scheduled
-              </div>
-            </div>
-          </div>
-        </section>
+    <div className={styles.domainStack}>
+      <PageNotice
+        error={firstSearchValue(params, "error")}
+        notice={firstSearchValue(params, "notice")}
+        requestId={firstSearchValue(params, "request_id")}
+      />
 
-        <section className={cn(styles.card, styles.batchCard)}>
-          <h2 className={styles.cardTitle}>What&apos;s in this batch</h2>
-          <div className={styles.batchList}>
-            <div className={styles.batchRow}>
-              <span>Parent payments</span>
-              <strong>₦2.31M</strong>
-            </div>
-            <div className={styles.batchRow}>
-              <span>FlexFees disbursements</span>
-              <strong style={{ color: "var(--fs-blue-deep)" }}>₦0.66M</strong>
-            </div>
-            <div className={styles.batchRow}>
-              <span>Collection fee (1%)</span>
-              <strong style={{ color: "var(--fs-danger-dark)" }}>
-                −₦29,700
-              </strong>
-            </div>
-            <div className={cn(styles.batchRow, styles.batchNet)}>
-              <span>Net to school</span>
-              <strong style={{ color: "var(--fs-blue-deep)" }}>₦2.94M</strong>
-            </div>
+      <section className={styles.domainPanel}>
+        <div className={styles.domainPanelHeader}>
+          <div>
+            <h2>Paystack account readiness</h2>
+            <p>Provider-derived verification is required before school activation and settlement.</p>
           </div>
-        </section>
-      </div>
-
-      <section className={styles.tableCard} aria-label="Settlement history">
-        <div className={cn(styles.tableHeader, styles.settlementHeader)}>
-          <div>DATE</div>
-          <div className={styles.alignRight}>GROSS</div>
-          <div className={styles.alignRight}>FEES</div>
-          <div className={styles.alignRight}>NET</div>
-          <div className={styles.alignRight}>STATUS</div>
+          {canManagePayments ? (
+            <form action={refreshPaymentReadinessAction}>
+              <input type="hidden" name="mutation_id" value={mutationId} />
+              <input type="hidden" name="return_to" value={returnTo} />
+              <button className={styles.domainButtonSecondary} type="submit">Refresh from Paystack</button>
+            </form>
+          ) : null}
         </div>
-        {settlements.map((settlement) => (
-          <div
-            className={cn(styles.tableRow, styles.settlementRow)}
-            key={settlement.id}
-          >
-            <div className={styles.personName}>{settlement.date}</div>
-            <div className={cn(styles.money, styles.alignRight)}>
-              {formatCompactNaira(settlement.gross)}
-            </div>
-            <div className={cn(styles.mutedCell, styles.alignRight)}>
-              {formatNaira(settlement.fees)}
-            </div>
-            <div
-              className={cn(styles.money, styles.alignRight)}
-              style={{ color: "var(--fs-success-dark)" }}
-            >
-              {formatCompactNaira(settlement.net)}
-            </div>
-            <div className={styles.alignRight}>
-              <span className={cn(styles.statusPill, styles.tonePaid)}>
-                {settlement.status}
-              </span>
-            </div>
-          </div>
-        ))}
+        {readiness ? (
+          <dl className={styles.domainDetails}>
+            <div><dt>Overall</dt><dd><StatusPill status={readiness.settlement_ready ? "ready" : "not_ready"} /></dd></div>
+            <div><dt>Active</dt><dd>{readiness.active ? "Yes" : "No"}</dd></div>
+            <div><dt>Verified</dt><dd>{readiness.is_verified ? "Yes" : "No"}</dd></div>
+            <div><dt>Currency</dt><dd>{readiness.currency}</dd></div>
+            <div><dt>Schedule</dt><dd>{readiness.settlement_schedule}</dd></div>
+            <div><dt>Checked</dt><dd>{new Date(readiness.checked_at).toLocaleString("en-NG")}</dd></div>
+          </dl>
+        ) : (
+          <EmptyState title="Readiness has not been checked">
+            {canManagePayments
+              ? "Refresh from Paystack. FlexSchools will not infer or fabricate the account state."
+              : "No provider-derived readiness snapshot is available."}
+          </EmptyState>
+        )}
       </section>
-    </>
+
+      <section className={styles.domainPanel}>
+        <div className={styles.domainPanelHeader}>
+          <div><h2>Settlement snapshots</h2><p>Amounts and transaction membership are provider-derived and read-only.</p></div>
+        </div>
+        <form className={styles.domainFilter} method="get">
+          <label>Provider status<input name="status" defaultValue={status} placeholder="success, pending…" /></label>
+          <button className={styles.domainButtonSecondary} type="submit">Apply</button>
+        </form>
+        {settlements.items.length === 0 ? (
+          <EmptyState title="No settlements">Snapshots appear after the scheduled Paystack synchronization.</EmptyState>
+        ) : (
+          <div className={styles.domainTableWrap}>
+            <table className={styles.domainTable}>
+              <thead><tr><th>Provider settlement</th><th>Date</th><th>Gross</th><th>Fees</th><th>Transactions</th><th>Status</th></tr></thead>
+              <tbody>{settlements.items.map((item) => (
+                <tr key={item.id}>
+                  <td><Link href={`/portal/settlements?settlement_id=${item.id}`}>{item.provider_settlement_id}</Link></td>
+                  <td>{item.settlement_date ? new Date(item.settlement_date).toLocaleString("en-NG") : "Pending"}</td><td>{formatKobo(item.amount_kobo)}</td>
+                  <td>{formatKobo(item.fees_kobo)}</td><td>{item.transaction_count}</td>
+                  <td><StatusPill status={item.status} /></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+        <PaginationLinks
+          basePath="/portal/settlements"
+          hasMore={settlements.has_more}
+          nextCursor={settlements.next_cursor}
+          query={{ status }}
+        />
+      </section>
+
+      {selected ? (
+        <section className={styles.domainPanel}>
+          <div className={styles.domainPanelHeader}>
+            <div><h2>Settlement {selected.provider_settlement_id}</h2><p>Captured {new Date(selected.captured_at).toLocaleString("en-NG")}</p></div>
+            <StatusPill status={selected.status} />
+          </div>
+          <dl className={styles.domainDetails}>
+            <div><dt>Gross amount</dt><dd>{formatKobo(selected.amount_kobo)}</dd></div>
+            <div><dt>Provider fees</dt><dd>{formatKobo(selected.fees_kobo)}</dd></div>
+            <div><dt>Expected net</dt><dd>{formatKobo(selected.amount_kobo - selected.fees_kobo)}</dd></div>
+          </dl>
+          {selected.transactions.length > 0 ? (
+            <div className={styles.domainTableWrap}>
+              <table className={styles.domainTable}>
+                <caption>Provider settlement transactions</caption>
+                <thead><tr><th>Reference</th><th>Paid</th><th>Gross</th><th>Fees</th><th>Net</th></tr></thead>
+                <tbody>{selected.transactions.map((transaction) => (
+                  <tr key={transaction.id}>
+                    <td>{transaction.reference}</td>
+                    <td>{transaction.paid_at ? new Date(transaction.paid_at).toLocaleString("en-NG") : "Not provided"}</td>
+                    <td>{formatKobo(transaction.gross_amount_kobo)}</td>
+                    <td>{formatKobo(transaction.fees_kobo)}</td>
+                    <td>{formatKobo(transaction.net_amount_kobo)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+    </div>
   );
 }

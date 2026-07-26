@@ -40,10 +40,10 @@
   --fs-secondary: #5a6785;
   --fs-muted: #66718d;
   --fs-faint: #9aa3be;
-  --fs-canvas: #f5f7ff;
+  --fs-canvas: #f7f4ec;
   --fs-blue-pale: #eef2fe;
-  --fs-page: #eef1fb;
-  --fs-track: #e4e8f5;
+  --fs-page: #ece8de;
+  --fs-track: #dfdbd0;
   --fs-success: #22b573;
   --fs-success-dark: #116b41;
   --fs-success-pale: #e7f6ee;
@@ -55,9 +55,9 @@
   --fs-danger-dark: #a23b23;
   --fs-danger-pale: #f6e4dd;
   --fs-peach: #ffad8f;
-  --fs-radius-card: 18px;
-  --fs-shadow-card: 0 10px 22px -20px rgba(11, 21, 51, 0.3);
-  --fs-shadow-button: 0 12px 24px -10px rgba(43, 92, 246, 0.6);
+  --fs-radius-card: 3px;
+  --fs-shadow-card: none;
+  --fs-shadow-button: none;
 }
 
 @theme inline {

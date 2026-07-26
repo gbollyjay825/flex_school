@@ -1,27 +1,28 @@
 "use client";
 
-import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  BellRing,
   Check,
+  CreditCard,
   FileText,
   Landmark,
+  LayoutDashboard,
   Menu,
-  RefreshCw,
+  ReceiptText,
+  Send,
   ShieldCheck,
   X,
 } from "lucide-react";
 
-import {
-  FlexFeesMark,
-  FlexSchoolLogo,
-  SchoolMark,
-} from "@/components/brand";
+import { FlexFeesMark, SchoolMark } from "@/components/brand";
+import { authLoginPath } from "@/lib/navigation";
 
 import styles from "./landing.module.css";
 
-const portalHref = "/portal/";
+const portalHref = authLoginPath("/portal");
 
 export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,24 +44,29 @@ export function LandingPage() {
     <main className={styles.page} id="top">
       <header className={styles.header}>
         <div className={styles.navShell}>
-          <a className={styles.brandLink} href="#top" aria-label="Flex School home">
-            <FlexSchoolLogo className={styles.logo} />
+          <a className={styles.brandLink} href="#top">
+            <Image
+              className={styles.logo}
+              src="/flexschools-logo.png"
+              alt="FlexSchools — Bill. Collect. Reconcile. Instantly."
+              width={1412}
+              height={397}
+              priority
+            />
           </a>
 
           <nav className={styles.desktopNav} aria-label="Primary navigation">
-            <a href="#features">For schools</a>
-            <a href="#flexfees">For parents</a>
-            <a href="#flexfees">FlexFees</a>
-            <a href="#cta">Pricing</a>
+            <a href="#features">Product</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#why-flexschools">Why FlexSchools</a>
+            <a href="#cta">Book a demo</a>
           </nav>
 
           <div className={styles.navActions}>
-            <Link className={styles.signInButton} href={portalHref}>
+            <a className={styles.signInButton} href={portalHref}>
               Sign in
-            </Link>
-            <Link className={styles.primaryNavButton} href={portalHref}>
-              Get your school on Flex
-            </Link>
+            </a>
+            <a className={styles.primaryNavButton} href="#cta">Book a demo</a>
           </div>
 
           <button
@@ -82,28 +88,24 @@ export function LandingPage() {
             aria-label="Mobile navigation"
           >
             <a href="#features" onClick={closeMenu}>
-              For schools
+              Product
             </a>
-            <a href="#flexfees" onClick={closeMenu}>
-              For parents
+            <a href="#how-it-works" onClick={closeMenu}>
+              How it works
             </a>
-            <a href="#flexfees" onClick={closeMenu}>
-              FlexFees
+            <a href="#why-flexschools" onClick={closeMenu}>
+              Why FlexSchools
             </a>
             <a href="#cta" onClick={closeMenu}>
-              Pricing
+              Book a demo
             </a>
             <div className={styles.mobileActions}>
-              <Link className={styles.signInButton} href={portalHref} onClick={closeMenu}>
+              <a className={styles.signInButton} href={portalHref} onClick={closeMenu}>
                 Sign in
-              </Link>
-              <Link
-                className={styles.primaryNavButton}
-                href={portalHref}
-                onClick={closeMenu}
-              >
-                Get your school on Flex
-              </Link>
+              </a>
+              <a className={styles.primaryNavButton} href="#cta" onClick={closeMenu}>
+                Book a demo
+              </a>
             </div>
           </nav>
         ) : null}
@@ -117,43 +119,46 @@ export function LandingPage() {
           <div className={styles.heroCopy}>
             <div className={styles.lenderBadge}>
               <span aria-hidden="true" />
-              Backed by FlexFees · Licensed lender inside
+              SCHOOL BILLING &amp; COLLECTIONS
             </div>
 
             <h1 id="hero-title">
-              Fees sorted.
-              <br />
-              <span>Kids in class.</span>
+              <span className={styles.heroHeadlineLine}>School Billing. Automated.</span>
+              <span className={styles.heroHeadlineLine}>Payments. Simplified.</span>
+              <span className={`${styles.heroHeadlineLine} ${styles.heroHeadlineAccent}`}>
+                Reconciliation. Verified.
+              </span>
             </h1>
 
             <p className={styles.heroDescription}>
-              Flex School gives every school one place to bill, collect and reconcile
-              fees — and when a parent can&apos;t pay it all, FlexFees pays the school in
-              full and the parent repays in instalments.
+              FlexSchools is an all-in-one school billing and collections platform that
+              helps schools set up tuition fees, generate invoices, schedule reminders,
+              offer parents flexible payment options, and reconcile provider-confirmed
+              payments—all from one dashboard.
             </p>
 
             <div className={styles.heroActions}>
-              <Link className={styles.primaryButton} href={portalHref}>
-                Explore the school portal
+              <a className={styles.primaryButton} href="mailto:hello@flexschools.ng?subject=Book%20a%20FlexSchools%20demo">
+                Book a Demo
                 <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-              <a className={styles.secondaryButton} href="#flexfees">
-                See how parents can split fees
+              </a>
+              <a className={styles.secondaryButton} href="mailto:hello@flexschools.ng?subject=Talk%20to%20FlexSchools%20Sales">
+                Talk to Sales
               </a>
             </div>
 
             <dl className={styles.stats}>
               <div>
-                <dt>₦120M+</dt>
-                <dd>collected monthly</dd>
+                <dt>Set up fees</dt>
+                <dd>tuition and every school charge</dd>
               </div>
               <div>
-                <dt>99.7%</dt>
-                <dd>auto-reconciled</dd>
+                <dt>Share invoices</dt>
+                <dd>WhatsApp and email</dd>
               </div>
               <div>
-                <dt>0</dt>
-                <dd>kids sent home over fees</dd>
+                <dt>Track confirmed data</dt>
+                <dd>payments and invoice balances</dd>
               </div>
             </dl>
           </div>
@@ -161,15 +166,15 @@ export function LandingPage() {
           <div
             className={styles.heroVisual}
             role="img"
-            aria-label="Flex School parent fee dashboard showing invoices and payment status"
+            aria-label="Illustrative FlexSchools parent fee dashboard showing invoices and payment status"
           >
             <div className={`${styles.floatCard} ${styles.matchToast}`}>
               <span className={styles.successIcon}>
                 <Check size={16} strokeWidth={3} aria-hidden="true" />
               </span>
               <span>
-                <strong>₦210,000 matched</strong>
-                <small>Adaeze N. · auto-receipted</small>
+                <strong>Payment confirmed</strong>
+                <small>Ledger updated · receipt ready to download</small>
               </span>
             </div>
 
@@ -178,8 +183,8 @@ export function LandingPage() {
                 <FlexFeesMark size={17} color="#fff" />
               </span>
               <span>
-                <strong>FlexFees approved</strong>
-                <small>₦120,000 · school paid today</small>
+                <strong>Continue on FlexFees</strong>
+                <small>Application handled by the external provider</small>
               </span>
             </div>
 
@@ -189,31 +194,31 @@ export function LandingPage() {
                 <div className={styles.phoneHeader}>
                   <div>
                     <span>Good morning,</span>
-                    <strong>Amara Okafor</strong>
+                    <strong>Parent</strong>
                   </div>
-                  <span className={styles.avatar}>AO</span>
+                  <span className={styles.avatar}>P</span>
                 </div>
 
                 <div className={styles.phoneInvoice}>
-                  <span>OUTSTANDING · SECOND TERM</span>
-                  <strong>₦185,000</strong>
-                  <span className={styles.phonePayButton}>Pay Chidi&apos;s fees</span>
+                  <span>CURRENT SCHOOL INVOICE</span>
+                  <strong>Balance shown securely</strong>
+                  <span className={styles.phonePayButton}>Pay school fees</span>
                 </div>
 
                 <div className={styles.childCard}>
-                  <span className={`${styles.childAvatar} ${styles.chidi}`}>CO</span>
+                  <span className={`${styles.childAvatar} ${styles.chidi}`}>A</span>
                   <span className={styles.childDetails}>
-                    <strong>Chidi Okafor</strong>
-                    <small>JSS 2 · Blue</small>
+                    <strong>Linked learner</strong>
+                    <small>Class and invoice details</small>
                   </span>
-                  <span className={styles.duePill}>Due 15 May</span>
+                  <span className={styles.duePill}>Outstanding</span>
                 </div>
 
                 <div className={styles.childCard}>
-                  <span className={`${styles.childAvatar} ${styles.zainab}`}>ZO</span>
+                  <span className={`${styles.childAvatar} ${styles.zainab}`}>B</span>
                   <span className={styles.childDetails}>
-                    <strong>Zainab Okafor</strong>
-                    <small>Primary 4 · Coral</small>
+                    <strong>Linked learner</strong>
+                    <small>Class and invoice details</small>
                   </span>
                   <span className={styles.paidPill}>Paid</span>
                 </div>
@@ -222,7 +227,7 @@ export function LandingPage() {
                   <FlexFeesMark size={18} color="#2B5CF6" />
                   <span>
                     <strong>Need more time?</strong>
-                    <small>Split fees with FlexFees</small>
+                    <small>Explore FlexFees on its secure website</small>
                   </span>
                 </div>
               </div>
@@ -231,95 +236,142 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className={styles.trustStrip} aria-label="Schools using Flex School">
-        <span className={styles.trustLabel}>TRUSTED BY 120+ SCHOOLS</span>
-        <span>Greenfield Model College</span>
-        <span>Crescent Academy</span>
-        <span>St. Agnes Girls&apos;</span>
-        <span>Fountainhead Schools</span>
-        <span>Royal Palm Int&apos;l</span>
+      <section className={styles.trustStrip} id="why-flexschools" aria-label="Why schools love FlexSchools">
+        <span className={styles.trustLabel}>WHY SCHOOLS LOVE FLEXSCHOOLS</span>
+        <span>Save Hours Every Week</span>
+        <span>Increase Collections</span>
+        <span>Better Cash Flow</span>
+        <span>Better Parent Experience</span>
+        <span>Complete Visibility</span>
       </section>
 
       <section className={styles.features} id="features" aria-labelledby="features-title">
         <div className={styles.sectionInner}>
-          <p className={styles.eyebrow}>WHY SCHOOLS SWITCH</p>
-          <h2 id="features-title">The bursar&apos;s office, minus the chasing</h2>
+          <p className={styles.eyebrow}>THE BIGGEST PROBLEM WE SOLVE</p>
+          <h2 id="features-title">Instant Payment Reconciliation</h2>
 
           <div className={styles.featureGrid}>
             <article className={styles.featureCard}>
               <span className={`${styles.featureIcon} ${styles.blueIcon}`}>
                 <FileText size={24} strokeWidth={1.9} aria-hidden="true" />
               </span>
-              <h3>One-click term billing</h3>
+              <h3>Tuition Fee Setup</h3>
               <p>
-                Generate every student&apos;s invoice from your fee structure in one pass —
-                whole school, one class, or one child. Delivered in-app, SMS and WhatsApp.
+                Configure tuition fees once and manage every payment digitally—tuition,
+                transport, feeding, uniform, books, activities and custom fees.
               </p>
             </article>
 
             <article className={styles.featureCard}>
               <span className={`${styles.featureIcon} ${styles.greenIcon}`}>
-                <RefreshCw size={24} strokeWidth={1.9} aria-hidden="true" />
+                <Send size={24} strokeWidth={1.9} aria-hidden="true" />
               </span>
-              <h3>Reconciliation that does itself</h3>
+              <h3>Individual &amp; Bulk Invoice Generation</h3>
               <p>
-                Every invoice gets a dedicated virtual account. Transfers, cards, USSD
-                and wallets match themselves — 99.7% with zero bursar effort.
+                Generate professional invoices in seconds, whether it&apos;s one student or
+                the entire school. Share instantly via WhatsApp or email.
+              </p>
+            </article>
+
+            <article className={styles.featureCard}>
+              <span className={`${styles.featureIcon} ${styles.blueIcon}`}>
+                <BellRing size={24} strokeWidth={1.9} aria-hidden="true" />
+              </span>
+              <h3>Scheduled Payment Reminders</h3>
+              <p>
+                Staff can choose the audience and schedule due-date reminders through
+                supported WhatsApp and email channels, then track delivery.
+              </p>
+            </article>
+
+            <article className={styles.featureCard}>
+              <span className={`${styles.featureIcon} ${styles.greenIcon}`}>
+                <ReceiptText size={24} strokeWidth={1.9} aria-hidden="true" />
+              </span>
+              <h3>Receipt Generation &amp; Downloads</h3>
+              <p>
+                Staff can generate and securely download a digital receipt from a
+                confirmed payment record, without treating browser input as payment proof.
               </p>
             </article>
 
             <article className={`${styles.featureCard} ${styles.darkFeatureCard}`}>
               <span className={`${styles.featureIcon} ${styles.solidBlueIcon}`}>
-                <FlexFeesMark size={24} color="#fff" />
+                <LayoutDashboard size={24} strokeWidth={1.9} aria-hidden="true" />
               </span>
-              <h3>FlexFees, built in</h3>
+              <h3>Instant Reconciliation Dashboard</h3>
               <p>
-                When a parent can&apos;t pay in full, FlexFees advances the balance — your
-                school is settled 100% on day one, the parent repays monthly, the child
-                stays in class.
+                Provider-confirmed payments update the dashboard. Track paid and
+                outstanding invoices, partial payments, payment history and collection
+                performance from the persisted ledger.
               </p>
-              <span className={styles.recoveredPill}>
-                ₦4.12M recovered at Greenfield last term
+            </article>
+
+            <article className={styles.featureCard}>
+              <span className={`${styles.featureIcon} ${styles.blueIcon}`}>
+                <CreditCard size={24} strokeWidth={1.9} aria-hidden="true" />
               </span>
+              <h3>Flexible Payment Options</h3>
+              <p>
+                Give parents secure payment options and, when they choose it, a
+                privacy-safe handoff to FlexFees for a separate application subject to
+                FlexFees terms.
+              </p>
             </article>
           </div>
         </div>
       </section>
 
-      <section className={styles.howItWorks} aria-labelledby="how-title">
+      <section className={styles.howItWorks} id="how-it-works" aria-labelledby="how-title">
         <div className={styles.howInner}>
           <div className={styles.howCopy}>
-            <p className={styles.eyebrow}>UP AND RUNNING IN A WEEK</p>
-            <h2 id="how-title">Three steps to your best collection term ever</h2>
+            <p className={styles.eyebrow}>HOW IT WORKS</p>
+            <h2 id="how-title">Confirmed activity stays current.</h2>
 
             <ol className={styles.steps}>
               <li>
                 <span className={styles.stepNumber}>1</span>
                 <span>
-                  <strong>Load your roster &amp; fee structure</strong>
+                  <strong>Build Tuition Fees</strong>
                   <small>
-                    Bulk-upload students, guardians and per-class fees. We handle KYB and
-                    your settlement account.
+                    Configure tuition and every school charge once.
                   </small>
                 </span>
               </li>
               <li>
                 <span className={styles.stepNumber}>2</span>
                 <span>
-                  <strong>Generate the term&apos;s invoices</strong>
+                  <strong>Generate Invoices</strong>
                   <small>
-                    Every parent gets an itemised invoice with their own payment account —
-                    no more &quot;pay and pray&quot; transfers.
+                    Create individual or bulk invoices instantly.
                   </small>
                 </span>
               </li>
               <li>
-                <span className={`${styles.stepNumber} ${styles.activeStep}`}>3</span>
+                <span className={styles.stepNumber}>3</span>
                 <span>
-                  <strong>Watch money reconcile itself</strong>
+                  <strong>Share with Parents</strong>
                   <small>
-                    Live dashboard, automatic receipts, weekly settlements — and FlexFees
-                    quietly rescuing the invoices that would have gone unpaid.
+                    Send invoices via WhatsApp or email.
+                  </small>
+                </span>
+              </li>
+              <li>
+                <span className={styles.stepNumber}>4</span>
+                <span>
+                  <strong>Get Paid</strong>
+                  <small>
+                    Parents pay securely or continue to an external FlexFees application.
+                  </small>
+                </span>
+              </li>
+              <li>
+                <span className={`${styles.stepNumber} ${styles.activeStep}`}>5</span>
+                <span>
+                  <strong>Track Everything</strong>
+                  <small>
+                    Review confirmed payments, generate and download receipts, and keep
+                    reports current from one dashboard.
                   </small>
                 </span>
               </li>
@@ -330,20 +382,13 @@ export function LandingPage() {
             <div className={styles.healthCard}>
               <div className={styles.healthHeading}>
                 <strong>Collection health</strong>
-                <span>+11% vs last term</span>
+                <span>Provider-confirmed data</span>
               </div>
               <div className={styles.healthValue}>
-                <strong>82%</strong>
-                <span>of ₦48.25M billed</span>
+                <strong>Live</strong>
+                <span>school-scoped dashboard</span>
               </div>
-              <div
-                className={styles.healthBar}
-                role="progressbar"
-                aria-label="Collection health"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={82}
-              >
+              <div className={styles.healthBar} aria-hidden="true">
                 <span className={styles.directBar} />
                 <span className={styles.financedBar} />
               </div>
@@ -352,7 +397,7 @@ export function LandingPage() {
                   <i className={styles.directDot} /> Paid direct
                 </span>
                 <span>
-                  <i className={styles.financedDot} /> Via FlexFees
+                  <i className={styles.financedDot} /> Awaiting payment
                 </span>
               </div>
             </div>
@@ -362,20 +407,20 @@ export function LandingPage() {
                 <Landmark size={20} aria-hidden="true" />
               </span>
               <span className={styles.settlementCopy}>
-                <small>NEXT SETTLEMENT · 12 JUL</small>
-                <strong>₦2.94M → Providus •••• 4471</strong>
+                <small>SETTLEMENT DATA</small>
+                <strong>Provider-derived · read-only</strong>
               </span>
-              <span className={styles.scheduled}>Scheduled</span>
+              <span className={styles.scheduled}>Verified source</span>
             </div>
 
             <div className={styles.miniMetrics} aria-hidden="true">
               <span>
-                <small>PAID DIRECT</small>
-                <strong>₦35.52M</strong>
+                <small>CONFIRMED PAYMENTS</small>
+                <strong>From Paystack</strong>
               </span>
               <span>
-                <small>VIA FLEXFEES</small>
-                <strong>₦4.12M</strong>
+                <small>OUTSTANDING</small>
+                <strong>From invoices</strong>
               </span>
             </div>
           </div>
@@ -391,47 +436,48 @@ export function LandingPage() {
               <span>
                 <FlexFeesMark size={12} color="#2B5CF6" />
               </span>
-              FlexFees · School Fees Advance
+              FLEXIBLE PAYMENT OPTIONS FOR PARENTS
             </div>
             <h2 id="flexfees-title">
-              No child sent home.
+              Help parents pay.
               <br />
-              No school left waiting.
+              Help schools collect.
             </h2>
             <p>
-              Parents split any invoice — pay part now, finance the rest over 1–4 months
-              at 5%/month. The school receives 100% the same day. Everyone wins,
-              especially the child.
+              FlexSchools can send a parent to FlexFees without putting student,
+              guardian, school, invoice, amount, phone, or payment-token data in the
+              destination URL.
             </p>
-            <a className={styles.whiteButton} href="#split-details">
-              See how fee splitting works
+            <a className={styles.whiteButton} href="#handoff-details">
+              How the handoff works
               <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>
 
-          <div className={styles.splitCard} id="split-details">
-            <p>CHIDI&apos;S INVOICE · ₦185,000</p>
+          <div className={styles.splitCard} id="handoff-details">
+            <p>EXTERNAL PROVIDER HANDOFF</p>
             <div className={styles.splitRow}>
               <div className={styles.parentPays}>
-                <span>PARENT PAYS NOW</span>
-                <strong>₦65,000</strong>
+                <span>FLEXSCHOOLS</span>
+                <strong>Records handoff only</strong>
               </div>
               <div className={styles.flexCovers}>
-                <span>FLEXFEES COVERS</span>
-                <strong>₦120,000</strong>
+                <span>FLEXFEES</span>
+                <strong>Application &amp; servicing</strong>
               </div>
             </div>
             <div className={styles.schoolReceives}>
               <span>
-                <small>SCHOOL RECEIVES TODAY</small>
-                <strong>₦185,000 · 100%</strong>
+                <small>INVOICE AT HANDOFF</small>
+                <strong>Status and balance stay unchanged</strong>
               </span>
               <i>
                 <Check size={21} strokeWidth={3} aria-hidden="true" />
               </i>
             </div>
             <p className={styles.repaymentNote}>
-              Parent chooses a 1–4 month plan · school is paid today
+              Application, eligibility, approval and servicing occur on FlexFees and
+              are subject to its terms.
             </p>
           </div>
         </div>
@@ -440,24 +486,26 @@ export function LandingPage() {
       <section className={styles.cta} id="cta" aria-labelledby="cta-title">
         <div className={styles.ctaInner}>
           <h2 id="cta-title">
-            Make this the last term
-            <br />
-            you chase a school fee.
+            Stop Reconciling Payments Manually.
           </h2>
+          <p className={styles.ctaDescription}>
+            Automate billing, simplify collections and reconcile provider-confirmed
+            payments with FlexSchools.
+          </p>
           <div className={styles.ctaActions}>
-            <Link className={styles.primaryButton} href={portalHref}>
-              Get your school on Flex
+            <a className={styles.primaryButton} href="mailto:hello@flexschools.ng?subject=Book%20a%20FlexSchools%20demo">
+              Book a Demo
               <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-            <a className={styles.secondaryButton} href="mailto:hello@flexschool.ng">
-              Talk to sales
+            </a>
+            <a className={styles.secondaryButton} href="mailto:hello@flexschools.ng?subject=Talk%20to%20FlexSchools%20Sales">
+              Talk to Sales
             </a>
           </div>
 
           <footer className={styles.footer}>
             <div className={styles.footerBrand}>
               <SchoolMark size={24} />
-              <strong>Flex School</strong>
+              <strong>FlexSchools</strong>
               <span>· © 2026</span>
             </div>
             <div className={styles.footerLinks}>
@@ -466,7 +514,7 @@ export function LandingPage() {
               <span>NDPR</span>
               <span className={styles.licensed}>
                 <ShieldCheck size={14} aria-hidden="true" />
-                Powered by FlexFees MFB · Licensed by the CBN
+                FlexFees applications are handled externally, subject to its terms
               </span>
             </div>
           </footer>

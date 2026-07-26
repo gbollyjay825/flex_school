@@ -1,0 +1,324 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "codex/**"
+      - "agent/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portal:
+    name: Portal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: flexschools_portal_e2e
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: flexschools-e2e-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d flexschools_portal_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      AUTH0_DOMAIN: auth0.ci.flexschools.internal
+      AUTH0_CLIENT_ID: flexschools-ci-client
+      AUTH0_CLIENT_SECRET: flexschools-ci-client-secret-not-live # gitleaks:allow
+      AUTH0_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef # gitleaks:allow
+      AUTH0_AUDIENCE: https://api.ci.flexschools.internal
+      APP_BASE_URL: https://portal.ci.flexschools.internal
+      DJANGO_API_BASE_URL: http://127.0.0.1:8000
+      FLEXSCHOOLS_E2E_PYTHON: python
+      FLEXSCHOOLS_E2E_DATABASE_URL: postgresql://postgres:flexschools-e2e-password@127.0.0.1:5432/flexschools_portal_e2e
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          cache: npm
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.lock
+      - run: npm ci
+      - run: python -m pip install --require-hashes -r backend/requirements-dev.lock
+      - run: npm run lint -- --max-warnings=0
+      - run: npm run typecheck
+      - run: npm run test:run
+      - run: npm run production:integrity
+      - run: npm run build
+      - run: node security/verify-client-bundle.mjs .next/static
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --project=desktop-chromium --project=mobile-chromium
+        env:
+          CI: "true"
+
+  admin:
+    name: Platform admin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: flexschools_admin_e2e
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: flexschools-admin-e2e-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d flexschools_admin_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      FLEXSCHOOLS_DEPLOYMENT_ENV: test
+      FLEXSCHOOLS_API_BASE_URL: http://127.0.0.1:8000/api/v1
+      FLEXSCHOOLS_ADMIN_E2E_PYTHON: python
+      FLEXSCHOOLS_ADMIN_E2E_DATABASE_URL: postgresql://postgres:flexschools-admin-e2e-password@127.0.0.1:5432/flexschools_admin_e2e
+      AUTH0_DOMAIN: auth0.ci.flexschools.internal
+      AUTH0_CLIENT_ID: flexschools-ci-client
+      AUTH0_CLIENT_SECRET: flexschools-ci-client-secret-not-live # gitleaks:allow
+      AUTH0_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef # gitleaks:allow
+      AUTH0_AUDIENCE: https://api.ci.flexschools.internal
+      APP_BASE_URL: http://127.0.0.1:3101
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.lock
+      - run: npm ci
+      - run: python -m pip install --require-hashes -r ../backend/requirements-dev.lock
+      - run: npm test
+      - run: npm run lint -- --max-warnings=0
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run verify:bundle
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          CI: "true"
+
+  release-evidence:
+    name: Release evidence tooling
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: performance/requirements-ci.lock
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+      - name: Install minimal hashed validation tools
+        run: python -m pip install --require-hashes -r performance/requirements-ci.lock
+      - name: Lint release evidence Python
+        run: >-
+          ruff check
+          --config backend/pyproject.toml
+          performance
+          deploy/scripts
+          deploy/tests
+      - name: Check release evidence Python formatting
+        run: >-
+          ruff format --check
+          --config backend/pyproject.toml
+          performance
+          deploy/scripts
+          deploy/tests
+      - name: Strict type-check release and deployment tooling
+        run: >-
+          mypy
+          --strict
+          --python-version 3.12
+          performance
+          deploy/scripts
+          deploy/tests
+      # The Portal job's root `npm run lint` includes performance/mobile_lcp.mjs;
+      # keep this job lightweight while independently enforcing Node syntax.
+      - name: Verify mobile harness syntax
+        run: node --check performance/mobile_lcp.mjs
+      - name: Test performance evidence and signed UAT gates
+        run: |
+          python -m unittest discover -s performance/tests -v
+          python -m unittest deploy.tests.test_deployment_scripts -v
+
+  backend:
+    name: Django API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: flexschools
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: flexschools-ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d flexschools"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_SETTINGS_MODULE: flexschools.settings.test
+      FLEXSCHOOLS_ENVIRONMENT: test
+      FLEXSCHOOLS_DATABASE_URL: postgresql://postgres:flexschools-ci-password@127.0.0.1:5432/flexschools
+      FLEXSCHOOLS_REDIS_URL: redis://127.0.0.1:6379/0
+      FLEXSCHOOLS_SECRET_KEY: ci-only-secret-key-that-is-never-used-outside-github-actions
+      FLEXSCHOOLS_AUTH_TEST_BYPASS_ENABLED: "true"
+      FLEXSCHOOLS_TEST_RUNTIME_ROLE: flexschools_test_api
+      FLEXSCHOOLS_TEST_API_ROLE: flexschools_test_api
+      FLEXSCHOOLS_TEST_WORKER_ROLE: flexschools_test_worker
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.lock
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          cache: npm
+      - run: python -m pip install --require-hashes -r requirements-dev.lock
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy apps flexschools
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: python manage.py bootstrap_rbac
+      - name: Provision distinct least-privileged runtime roles for RLS tests
+        run: >-
+          psql
+          --host=127.0.0.1
+          --username=postgres
+          --dbname=flexschools
+          --set=ON_ERROR_STOP=1
+          --command="CREATE ROLE flexschools_test_api NOLOGIN NOINHERIT NOBYPASSRLS;
+          CREATE ROLE flexschools_test_worker NOLOGIN NOINHERIT NOBYPASSRLS"
+        env:
+          PGPASSWORD: flexschools-ci-password
+      - name: Verify runtime grants can be installed
+        run: >-
+          python manage.py configure_database_roles
+          --api-role "$FLEXSCHOOLS_TEST_API_ROLE"
+          --worker-role "$FLEXSCHOOLS_TEST_WORKER_ROLE"
+      - run: pytest --junitxml=pytest-results.xml
+      - name: Refuse skipped backend tests
+        run: python ../security/assert-no-skipped-tests.py pytest-results.xml
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: backend-pytest-results
+          path: backend/pytest-results.xml
+          if-no-files-found: error
+          retention-days: 14
+      - run: python manage.py spectacular --file ../contracts/openapi.yaml --validate
+      - name: Install reviewed client generator
+        working-directory: .
+        run: npm ci --ignore-scripts
+      - name: Verify reviewed OpenAPI and generated clients
+        working-directory: .
+        run: npm run api:check
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: reviewed-openapi
+          path: contracts/openapi.yaml
+          if-no-files-found: error
+          retention-days: 14
+      - name: Prepare Prometheus multiprocess directory
+        run: mkdir -p /tmp/flexschools-prometheus
+      - name: Django production configuration check
+        run: python manage.py check --deploy --settings=flexschools.settings.production
+        env:
+          FLEXSCHOOLS_ENVIRONMENT: production
+          FLEXSCHOOLS_RUNTIME_ROLE: api
+          FLEXSCHOOLS_DEBUG: "false"
+          FLEXSCHOOLS_DATABASE_URL: "postgresql://flexschools_api:flexschools-ci-password@127.0.0.1:5432/flexschools?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt"
+          FLEXSCHOOLS_TRUSTED_PROXY_CIDRS: 127.0.0.0/8,::1/128
+          FLEXSCHOOLS_REDIS_URL: rediss://redis.internal.flexschools.ng:6380/0
+          FLEXSCHOOLS_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef # gitleaks:allow
+          FLEXSCHOOLS_ALLOWED_HOSTS: api.flexschools.ng
+          FLEXSCHOOLS_CORS_ALLOWED_ORIGINS: https://flexschools.ng,https://admin.flexschools.ng
+          FLEXSCHOOLS_CSRF_TRUSTED_ORIGINS: https://flexschools.ng,https://admin.flexschools.ng
+          FLEXSCHOOLS_AUTH0_ISSUER: https://flexschools-ci.auth0.com/
+          FLEXSCHOOLS_AUTH0_AUDIENCE: https://api.flexschools.ng
+          FLEXSCHOOLS_AUTH0_JWKS_URL: https://flexschools-ci.auth0.com/.well-known/jwks.json
+          FLEXSCHOOLS_AUTH_TEST_BYPASS_ENABLED: "false"
+          FLEXSCHOOLS_PROVIDER_MODE: live
+          FLEXSCHOOLS_PAYSTACK_SECRET_KEY: >-
+            ${{ format('sk_{0}_{1}', 'live',
+            'ci-only-not-a-secret-0123456789abcdef') }}
+          FLEXSCHOOLS_PAYSTACK_CALLBACK_URL: https://flexschools.ng/payments/callback
+          FLEXSCHOOLS_PORTAL_BASE_URL: https://flexschools.ng
+          FLEXSCHOOLS_CLAMAV_HOST: clamav.ci.flexschools.internal
+          FLEXSCHOOLS_CLAMAV_PORT: "3310"
+          FLEXSCHOOLS_CLAMAV_TIMEOUT_SECONDS: "20"
+          FLEXSCHOOLS_RECEIPT_MAX_BYTES: "10485760"
+          FLEXSCHOOLS_RESEND_API_KEY: re_0123456789abcdef0123456789abcdef # gitleaks:allow
+          FLEXSCHOOLS_RESEND_WEBHOOK_SECRET: whsec_0123456789abcdef0123456789abcdef # gitleaks:allow
+          FLEXSCHOOLS_RESEND_FROM_EMAIL: billing@flexschools.ng
+          FLEXSCHOOLS_META_ACCESS_TOKEN: EAA0123456789abcdef0123456789abcdef # gitleaks:allow
+          FLEXSCHOOLS_META_PHONE_NUMBER_ID: "123456789012345"
+          FLEXSCHOOLS_META_APP_SECRET: 0123456789abcdef0123456789abcdef # gitleaks:allow
+          FLEXSCHOOLS_META_VERIFY_TOKEN: 0123456789abcdef0123456789abcdef # gitleaks:allow
+          FLEXSCHOOLS_META_GRAPH_VERSION: v23.0
+          FLEXSCHOOLS_GOOGLE_VISION_SERVICE_ACCOUNT_JSON: '{"type":"service_account","project_id":"flexschools-ci","private_key_id":"0123456789abcdef","private_key":"-----BEGIN PRIVATE KEY-----\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n-----END PRIVATE KEY-----\n","client_email":"vision-ci@flexschools-ci.iam.gserviceaccount.com","token_uri":"https://oauth2.googleapis.com/token"}' # gitleaks:allow
+          FLEXSCHOOLS_STORAGE_BACKEND: s3
+          FLEXSCHOOLS_STORAGE_ACCESS_KEY: ci-storage-access-key
+          FLEXSCHOOLS_STORAGE_SECRET_KEY: ci-storage-secret-key-with-sufficient-entropy # gitleaks:allow
+          FLEXSCHOOLS_STORAGE_BUCKET: flexschools-ci-private
+          FLEXSCHOOLS_STORAGE_ENDPOINT_URL: https://objects.flexschools.ng
+          FLEXSCHOOLS_STORAGE_REGION: nyc3
+          FLEXSCHOOLS_STORAGE_SERVER_SIDE_ENCRYPTION: AES256
+          FLEXSCHOOLS_RELEASE_SHA: 0123456789abcdef0123456789abcdef01234567
+          FLEXSCHOOLS_METRICS_TOKEN: 0123456789abcdef0123456789abcdef0123456789abcdef # gitleaks:allow
+          PROMETHEUS_MULTIPROC_DIR: /tmp/flexschools-prometheus

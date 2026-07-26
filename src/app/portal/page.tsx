@@ -1,236 +1,172 @@
-"use client";
-
-import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-
-import { FlexFeesMark } from "@/components/brand";
-import {
-  agingBuckets,
-  dashboardMetrics,
-  nextSettlement,
-  reconFeed,
-} from "@/lib/portal-fixtures";
-import { formatNaira } from "@/lib/format";
-import { usePortalStore } from "@/store/portal-store";
+import { redirect } from "next/navigation";
 
 import {
-  CheckTile,
-  cn,
-  formatCompactNaira,
+  EmptyState,
+  StatusPill,
 } from "@/components/portal/PortalUi";
+import { PortalAccessState } from "@/components/portal/PortalAccessState";
 import styles from "@/components/portal/portal.module.css";
+import { formatKobo } from "@/lib/format";
+import { visiblePortalNavigation } from "@/lib/portal-navigation";
+import { getPortalContext } from "@/lib/server/portal-context";
+import { getSchoolDashboard } from "@/lib/server/portal-domain";
 
-export default function DashboardPage() {
-  const setInvoiceFilter = usePortalStore((state) => state.setInvoiceFilter);
+function percentage(value: number): string {
+  return new Intl.NumberFormat("en-NG", {
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 0,
+    style: "percent",
+  }).format(value > 1 ? value / 100 : value);
+}
+
+export default async function DashboardPage() {
+  const contextResult = await getPortalContext();
+  if (contextResult.state !== "ready") {
+    return (
+      <PortalAccessState
+        state={contextResult.state}
+        message={contextResult.message}
+        requestId={contextResult.requestId}
+      />
+    );
+  }
+  if (
+    !contextResult.context.activeMembership.permission_codes.includes(
+      "school.reporting.read",
+    ) &&
+    !contextResult.context.platformPermissionCodes.includes(
+      "school.reporting.read",
+    )
+  ) {
+    const firstPermittedDestination = visiblePortalNavigation(
+      contextResult.context.activeMembership.permission_codes,
+      contextResult.context.platformPermissionCodes,
+    ).find((item) => item.href !== "/portal");
+    if (firstPermittedDestination) {
+      redirect(firstPermittedDestination.href);
+    }
+    return (
+      <PortalAccessState
+        state="forbidden"
+        message="Your role does not permit access to the school dashboard."
+      />
+    );
+  }
+  const dashboard = await getSchoolDashboard();
+  const ageing = dashboard.ageing;
 
   return (
-    <>
-      <section className={styles.dashboardHero}>
-        <div className={styles.heroInner}>
+    <div className={styles.domainStack}>
+      <section className={styles.domainGrid} aria-label="School summary">
+        <article className={styles.domainMetric}>
+          <span>Active students</span>
+          <strong>{dashboard.student_count.toLocaleString("en-NG")}</strong>
+          <small>{dashboard.class_count.toLocaleString("en-NG")} classes</small>
+        </article>
+        <article className={styles.domainMetric}>
+          <span>Amount billed</span>
+          <strong>{formatKobo(dashboard.amount_billed_kobo)}</strong>
+          <small>{dashboard.invoice_count.toLocaleString("en-NG")} invoices</small>
+        </article>
+        <article className={styles.domainMetric}>
+          <span>Collected</span>
+          <strong>{formatKobo(dashboard.amount_collected_kobo)}</strong>
+          <small>{percentage(dashboard.collection_rate)} collection rate</small>
+        </article>
+        <article className={styles.domainMetric}>
+          <span>Outstanding</span>
+          <strong>{formatKobo(dashboard.outstanding_amount_kobo)}</strong>
+          <small>{formatKobo(dashboard.overdue_amount_kobo)} overdue</small>
+        </article>
+      </section>
+
+      <section className={styles.domainPanel}>
+        <div className={styles.domainPanelHeader}>
           <div>
-            <div className={styles.heroLabelRow}>
-              <span className={styles.heroLabel}>COLLECTED · SECOND TERM</span>
-              <span className={styles.growthPill}>
-                +{dashboardMetrics.termChangePercentage}% vs last term
-              </span>
-            </div>
-            <div className={styles.collectionFigure}>
-              <span className={styles.collectionAmount}>
-                {formatCompactNaira(dashboardMetrics.collected)}
-              </span>
-              <span className={styles.collectionSub}>
-                of {formatCompactNaira(dashboardMetrics.billed)} billed ·{" "}
-                {dashboardMetrics.collectedPercentage}%
-              </span>
-            </div>
-            <div
-              className={styles.progressTrack}
-              role="img"
-              aria-label="74 percent paid direct and 8 percent via FlexFees"
-            >
-              <span className={styles.progressPaid} />
-              <span className={styles.progressFinanced} />
-            </div>
-            <div className={styles.legend}>
-              <span className={styles.legendItem}>
-                <span
-                  className={styles.legendDot}
-                  style={{ background: "var(--fs-success)" }}
-                />
-                Paid direct <b>₦35.52M</b>
-              </span>
-              <span className={styles.legendItem}>
-                <span
-                  className={styles.legendDot}
-                  style={{ background: "var(--fs-blue)" }}
-                />
-                Via FlexFees <b>₦4.12M</b>
-              </span>
-              <span className={styles.legendItem}>
-                <span
-                  className={styles.legendDot}
-                  style={{ background: "rgba(255,255,255,.25)" }}
-                />
-                Outstanding <b>₦8.61M</b>
-              </span>
-            </div>
+            <h2>Receivables ageing</h2>
+            <p>Server-calculated from live issued invoice balances.</p>
           </div>
-
-          <div className={styles.heroStats}>
-            <div className={styles.heroStat}>
-              <div className={styles.heroStatLabel}>BILLED</div>
-              <div className={styles.heroStatValue}>₦48.25M</div>
-              <div className={styles.heroStatSub}>312 invoices</div>
-            </div>
-            <div className={styles.heroStat}>
-              <div className={styles.heroStatLabel}>OUTSTANDING</div>
-              <div
-                className={styles.heroStatValue}
-                style={{ color: "var(--fs-peach)" }}
-              >
-                ₦8.61M
-              </div>
-              <div className={styles.heroStatSub}>47 invoices open</div>
-            </div>
-            <div className={styles.heroStat}>
-              <div className={styles.heroStatLabel}>FINANCED</div>
-              <div
-                className={styles.heroStatValue}
-                style={{ color: "#9db6ff" }}
-              >
-                ₦4.12M
-              </div>
-              <div className={styles.heroStatSub}>
-                via FlexFees · 26 parents
-              </div>
-            </div>
-            <div className={styles.heroStat}>
-              <div className={styles.heroStatLabel}>NEXT SETTLEMENT</div>
-              <div
-                className={styles.heroStatValue}
-                style={{ color: "var(--fs-success-light)" }}
-              >
-                ₦2.94M
-              </div>
-              <div className={styles.heroStatSub}>
-                {nextSettlement.date} · Providus ····4471
-              </div>
-            </div>
-          </div>
+          <Link className={styles.domainButtonSecondary} href="/portal/reconciliation">
+            Review payments
+          </Link>
         </div>
+        <dl className={styles.domainDetails}>
+          <div>
+            <dt>Current</dt>
+            <dd>{formatKobo(ageing.current_amount_kobo)}</dd>
+          </div>
+          <div>
+            <dt>1–30 days</dt>
+            <dd>{formatKobo(ageing.days_1_30_amount_kobo)}</dd>
+          </div>
+          <div>
+            <dt>31–60 days</dt>
+            <dd>{formatKobo(ageing.days_31_60_amount_kobo)}</dd>
+          </div>
+          <div>
+            <dt>61–90 days</dt>
+            <dd>{formatKobo(ageing.days_61_90_amount_kobo)}</dd>
+          </div>
+          <div>
+            <dt>Over 90 days</dt>
+            <dd>{formatKobo(ageing.over_90_days_amount_kobo)}</dd>
+          </div>
+          <div>
+            <dt>Generated</dt>
+            <dd>{new Date(dashboard.generated_at).toLocaleString("en-NG")}</dd>
+          </div>
+        </dl>
       </section>
 
-      <div className={styles.dashboardGrid}>
-        <section className={styles.impactCard}>
-          <div className={styles.impactTag}>
-            <span
-              style={{
-                display: "grid",
-                placeItems: "center",
-                width: 18,
-                height: 18,
-                borderRadius: 5,
-                background: "#fff",
-                color: "var(--fs-blue)",
-              }}
-            >
-              <FlexFeesMark size={11} />
-            </span>
-            FlexFees impact
+      <section className={styles.domainPanel}>
+        <div className={styles.domainPanelHeader}>
+          <div>
+            <h2>Recent invoices</h2>
+            <p>Latest persisted invoices across the active school.</p>
           </div>
-          <div className={styles.impactTitle}>₦4.12M recovered</div>
-          <p className={styles.impactText}>
-            26 parents split their invoice this term. Your school was paid 100%
-            on day one — money that would otherwise sit unpaid.
-          </p>
-          <div className={styles.impactStats}>
-            <div>
-              <div className={styles.impactStatValue}>26</div>
-              <div className={styles.impactStatLabel}>parents financed</div>
-            </div>
-            <div>
-              <div className={styles.impactStatValue}>100%</div>
-              <div className={styles.impactStatLabel}>settled day one</div>
-            </div>
-            <div>
-              <div className={styles.impactStatValue}>0</div>
-              <div className={styles.impactStatLabel}>kids sent home</div>
-            </div>
-          </div>
-          <Link
-            href="/portal/invoices"
-            className={styles.whiteButton}
-            onClick={() => setInvoiceFilter("financed")}
-          >
-            See financed invoices
-            <ArrowRight size={14} />
-          </Link>
-        </section>
-
-        <section className={cn(styles.card, styles.agingCard)}>
-          <h2 className={styles.cardTitle}>Outstanding by age</h2>
-          <div className={styles.agingList}>
-            {agingBuckets.map((bucket) => (
-              <div key={bucket.id}>
-                <div className={styles.agingLabel}>
-                  <span>{bucket.label}</span>
-                  <strong
-                    style={
-                      bucket.label === "30+ days"
-                        ? { color: "var(--fs-danger-dark)" }
-                        : undefined
-                    }
-                  >
-                    {formatCompactNaira(bucket.amount)}
-                  </strong>
-                </div>
-                <div className={styles.agingTrack}>
-                  <div
-                    className={styles.agingFill}
-                    style={{
-                      width: `${bucket.percentage}%`,
-                      background: bucket.color,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <Link
-            href="/portal/reconciliation"
-            className={cn(styles.secondaryButton, styles.fullButton)}
-          >
-            Chase overdue
-            <ArrowRight size={14} />
-          </Link>
-        </section>
-      </div>
-
-      <section className={cn(styles.card, styles.activityCard)}>
-        <div className={styles.activityHeader}>
-          <div className={styles.activityTitle}>
-            Recent payments <span>· auto-reconciled</span>
-          </div>
-          <Link href="/portal/reconciliation" className={styles.textButton}>
-            View ledger
+          <Link className={styles.domainButtonSecondary} href="/portal/invoices">
+            View all invoices
           </Link>
         </div>
-        {reconFeed.map((payment) => (
-          <div className={styles.activityRow} key={payment.id}>
-            <CheckTile />
-            <div className={styles.activityMain}>
-              <div className={styles.activityName}>{payment.studentName}</div>
-              <div className={styles.activityMeta}>
-                {payment.method} · matched to {payment.reference}
-              </div>
-            </div>
-            <div className={styles.money}>{formatNaira(payment.amount)}</div>
+        {dashboard.recent_invoices.length === 0 ? (
+          <EmptyState title="No invoices yet">
+            Publish a fee schedule and issue an invoice batch to begin collecting
+            school fees.
+          </EmptyState>
+        ) : (
+          <div className={styles.domainTableWrap}>
+            <table className={styles.domainTable}>
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Student</th>
+                  <th>Due</th>
+                  <th>Total</th>
+                  <th>Balance</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashboard.recent_invoices.map((invoice) => (
+                  <tr key={invoice.id}>
+                    <td>
+                      <Link href={`/portal/invoices?invoice_id=${invoice.id}`}>
+                        {invoice.invoice_number}
+                      </Link>
+                    </td>
+                    <td>{invoice.student_name}</td>
+                    <td>{invoice.due_date}</td>
+                    <td>{formatKobo(invoice.total_amount_kobo)}</td>
+                    <td>{formatKobo(invoice.balance_amount_kobo)}</td>
+                    <td><StatusPill status={invoice.state} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
-        <div className="sr-only">
-          <Check /> <ShieldCheck />
-        </div>
+        )}
       </section>
-    </>
+    </div>
   );
 }

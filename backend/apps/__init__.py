@@ -1,0 +1,1 @@
+"""FlexSchools Django applications."""

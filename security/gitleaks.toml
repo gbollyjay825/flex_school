@@ -1,0 +1,17 @@
+title = "FlexSchools secret scanning policy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Known deterministic provider and idempotency fixtures in backend tests"
+condition = "AND"
+regexTarget = "line"
+targetRules = ["generic-api-key", "private-key", "stripe-access-token"]
+paths = ['''^backend/tests/''']
+regexes = [
+  '''billing-operation-001''',
+  '''re_12345678901234567890''',
+  '''sk_test_123456789''',
+  '''"A"\s*\*\s*120''',
+]

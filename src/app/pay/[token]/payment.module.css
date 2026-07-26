@@ -1,0 +1,232 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 18px;
+  background:
+    radial-gradient(circle at top right, rgba(43, 92, 246, 0.13), transparent 38%),
+    #f4f7fb;
+  color: #14213d;
+}
+
+.card {
+  width: min(100%, 560px);
+  overflow: hidden;
+  border: 1px solid #dce3ed;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(20, 33, 61, 0.12);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 22px 24px;
+  border-bottom: 1px solid #e8edf4;
+}
+
+.header div {
+  display: grid;
+  gap: 3px;
+}
+
+.header span {
+  color: #68758a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.header strong {
+  font-size: 1.05rem;
+}
+
+.invoice {
+  padding: 28px 24px 20px;
+}
+
+.invoice > p {
+  margin: 0;
+  color: #68758a;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.invoice h1 {
+  margin: 5px 0 25px;
+  font-size: clamp(1.45rem, 5vw, 2rem);
+}
+
+.invoice dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.invoice dl div {
+  padding: 13px;
+  border-radius: 12px;
+  background: #f6f8fb;
+}
+
+.invoice dt {
+  color: #657187;
+  font-size: 0.75rem;
+}
+
+.invoice dd {
+  margin: 6px 0 0;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: grid;
+  gap: 13px;
+  padding: 0 24px 26px;
+}
+
+.payButton,
+.flexFeesButton {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.payButton {
+  color: #fff;
+  background: #14213d;
+}
+
+.payButton:disabled,
+.flexFeesButton[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.66;
+}
+
+.flexFeesButton {
+  color: #173fb5;
+  background: #eaf0ff;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #68758a;
+  font-size: 0.75rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #dfe5ed;
+}
+
+.disclosure,
+.error,
+.checkoutState p,
+.checkoutState small {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.disclosure {
+  color: #5f6c80;
+}
+
+.error {
+  padding: 11px 12px;
+  border-radius: 10px;
+  color: #8e1b1b;
+  background: #fff0f0;
+}
+
+.checkoutState {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 12px;
+  color: #274169;
+  background: #edf4ff;
+}
+
+.checkoutState[data-status="succeeded"] {
+  color: #145936;
+  background: #eaf8f0;
+}
+
+.checkoutState[data-status="failed"],
+.checkoutState[data-status="expired"] {
+  color: #7c2828;
+  background: #fff1f1;
+}
+
+.checkoutState div {
+  display: grid;
+  gap: 3px;
+}
+
+.checkoutState strong {
+  text-transform: capitalize;
+}
+
+.checkoutState small {
+  color: inherit;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  animation: spin 0.8s linear infinite;
+}
+
+.card footer {
+  padding: 16px 24px;
+  border-top: 1px solid #e8edf4;
+  color: #68758a;
+  background: #fafbfd;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 520px) {
+  .page {
+    padding: 0;
+    place-items: stretch;
+  }
+
+  .card {
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .invoice dl {
+    grid-template-columns: 1fr;
+  }
+}

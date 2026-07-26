@@ -13,7 +13,7 @@ export default function NotFound() {
           This page missed assembly.
         </h1>
         <p className="mt-4 leading-7 text-white/65">
-          Head back to the public site or open the Greenfield portal demo.
+          Head back to the public site or sign in to your school portal.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link

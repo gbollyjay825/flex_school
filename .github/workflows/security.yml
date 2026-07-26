@@ -1,0 +1,120 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=moderate
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: admin
+      - run: npm audit --audit-level=moderate
+        working-directory: admin
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.lock
+            backend/requirements-dev.lock
+      - run: python -m pip install pip-audit==2.10.1
+      - run: pip-audit --strict --require-hashes -r backend/requirements.lock
+      - run: pip-audit --strict --require-hashes -r backend/requirements-dev.lock
+
+  source-security:
+    name: Secrets and SAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Semgrep
+        run: python -m pip install semgrep==1.170.1
+      - name: Run Semgrep
+        run: semgrep scan --config security/semgrep.yml --error --metrics=off .
+      - name: Install verified Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSLo /tmp/gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" \
+            | sha256sum --check -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks git \
+            --config security/gitleaks.toml \
+            --redact \
+            --no-banner \
+            --exit-code 1
+
+  filesystem-scan:
+    name: Trivy and SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: admin
+      - name: Install verified Trivy
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSLo /tmp/trivy.tar.gz \
+            https://github.com/aquasecurity/trivy/releases/download/v0.72.0/trivy_0.72.0_Linux-64bit.tar.gz
+          echo "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea  /tmp/trivy.tar.gz" \
+            | sha256sum --check -
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+      - name: Scan dependencies, secrets, and configuration
+        run: >-
+          /tmp/trivy fs
+          --exit-code 1
+          --severity HIGH,CRITICAL
+          --scanners vuln,secret,misconfig
+          .
+      - name: Generate CycloneDX SBOM
+        if: always()
+        run: /tmp/trivy fs --format cyclonedx --output flexschools-sbom.cdx.json .
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: flexschools-source-sbom
+          path: flexschools-sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 30

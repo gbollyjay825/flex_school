@@ -1,0 +1,181 @@
+groups:
+  - name: flexschools-application
+    rules:
+      - alert: FlexSchoolsApiUnavailable
+        expr: absent(up{job="flexschools-api"}) == 1 or max(up{job="flexschools-api"}) == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: FlexSchools API scrape target is unavailable
+          runbook: docs/runbooks/provider-outage.md
+
+      - alert: FlexSchoolsDependencyUnavailable
+        expr: min by (dependency) (flexschools_readiness_dependency) < 1
+        for: 2m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: A required FlexSchools dependency is unavailable
+          runbook: docs/runbooks/provider-outage.md
+
+      - alert: FlexSchoolsHttpErrorRateHigh
+        expr: |
+          (
+            sum(rate(flexschools_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(flexschools_http_requests_total[5m])), 0.001)
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: FlexSchools API 5xx error rate exceeds 1%
+          runbook: docs/runbooks/rollback.md
+
+      - alert: FlexSchoolsReadLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(flexschools_http_request_duration_seconds_bucket{method=~"GET|HEAD"}[5m])
+            )
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: FlexSchools API read p95 latency exceeds 500 ms
+          runbook: docs/runbooks/provider-outage.md
+
+      - alert: FlexSchoolsWriteLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(
+                flexschools_http_request_duration_seconds_bucket{
+                  method=~"POST|PUT|PATCH|DELETE"
+                }[5m]
+              )
+            )
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: FlexSchools API write p95 latency exceeds one second
+          runbook: docs/runbooks/provider-outage.md
+
+  - name: flexschools-jobs-and-providers
+    rules:
+      - alert: FlexSchoolsQueueLagHigh
+        expr: flexschools_outbox_oldest_ready_seconds > 300
+        for: 5m
+        labels:
+          severity: critical
+          service: worker
+        annotations:
+          summary: Oldest ready outbox event is more than five minutes old
+          runbook: docs/runbooks/worker-recovery.md
+
+      - alert: FlexSchoolsDeadLetterPresent
+        expr: flexschools_jobs_dead_letters > 0
+        for: 1m
+        labels:
+          severity: critical
+          service: worker
+        annotations:
+          summary: FlexSchools has an unresolved dead-letter occurrence
+          runbook: docs/runbooks/worker-recovery.md
+
+      - alert: FlexSchoolsWebhookLagHigh
+        expr: flexschools_provider_webhook_lag_seconds > 300
+        for: 5m
+        labels:
+          severity: critical
+          service: webhooks
+        annotations:
+          summary: A provider webhook has been unprocessed for over five minutes
+          runbook: docs/runbooks/webhook-replay.md
+
+      - alert: FlexSchoolsReconciliationLagHigh
+        expr: flexschools_payments_reconciliation_lag_seconds > 900
+        for: 5m
+        labels:
+          severity: critical
+          service: payments
+        annotations:
+          summary: Paystack reconciliation is outside the 15-minute objective
+          runbook: docs/runbooks/provider-outage.md
+
+      - alert: FlexSchoolsTaskStuck
+        expr: flexschools_task_oldest_running_seconds > 900
+        for: 5m
+        labels:
+          severity: warning
+          service: worker
+        annotations:
+          summary: A durable Celery task has been running for over 15 minutes
+          runbook: docs/runbooks/worker-recovery.md
+
+  - name: flexschools-infrastructure
+    rules:
+      - alert: FlexSchoolsDatabaseConnectionsHigh
+        expr: |
+          sum(pg_stat_activity_count{datname="flexschools"})
+          /
+          clamp_min(max(pg_settings_max_connections), 1)
+          > 0.8
+        for: 10m
+        labels:
+          severity: warning
+          service: postgresql
+        annotations:
+          summary: Managed PostgreSQL connection use exceeds 80%
+          runbook: docs/runbooks/data-restoration.md
+
+      - alert: FlexSchoolsDiskSpaceLow
+        expr: |
+          node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+          /
+          node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+          < 0.15
+        for: 10m
+        labels:
+          severity: critical
+          service: vm
+        annotations:
+          summary: FlexSchools VM has less than 15% disk space available
+          runbook: docs/runbooks/worker-recovery.md
+
+      - alert: FlexSchoolsCertificateExpiresSoon
+        expr: |
+          probe_ssl_earliest_cert_expiry{
+            instance=~"https://(flexschools|admin.flexschools|api.flexschools).ng.*"
+          } - time() < 2592000
+        for: 1h
+        labels:
+          severity: critical
+          service: tls
+        annotations:
+          summary: A FlexSchools production TLS certificate expires within 30 days
+          runbook: docs/runbooks/deployment.md
+
+      - alert: FlexSchoolsBackupEvidenceStale
+        expr: |
+          absent(flexschools_backup_last_success_timestamp_seconds) == 1
+          or
+          time() - flexschools_backup_last_success_timestamp_seconds > 900
+        for: 15m
+        labels:
+          severity: critical
+          service: backups
+        annotations:
+          summary: Managed PostgreSQL backup/PITR evidence is missing or stale
+          runbook: docs/runbooks/data-restoration.md

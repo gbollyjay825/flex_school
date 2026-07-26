@@ -1,0 +1,11 @@
+{
+  "release_sha": "0000000000000000000000000000000000000000",
+  "backup_reference": "managed-pitr-YYYYMMDDTHHMMSSZ",
+  "provider": "managed-postgresql-provider",
+  "database_cluster": "production-cluster-identifier",
+  "created_at": "2026-07-26T08:00:00Z",
+  "created_by": "release-operator@example.com",
+  "pitr_enabled": true,
+  "rpo_minutes": 15,
+  "restore_drill_reference": "restore-drill-YYYYMMDD"
+}
